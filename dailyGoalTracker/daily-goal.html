@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Daily Goal Tracker</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+
+<style>
+    body {
+        font-family: 'Poppins', sans-serif;
+        background: linear-gradient(135deg, #ffe6f0, #ffffff);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+    }
+
+    .container {
+        background: white;
+        padding: 30px;
+        width: 450px;
+        border-radius: 20px;
+        box-shadow: 0 15px 40px rgba(255, 105, 180, 0.25);
+        animation: fadeIn 1s ease;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+        text-align: center;
+        color: #ff4d88;
+    }
+
+    label {
+        font-weight: 500;
+        margin-top: 10px;
+        display: block;
+    }
+
+    input, textarea, button {
+        width: 100%;
+        padding: 10px;
+        margin-top: 8px;
+        border-radius: 10px;
+        border: 1px solid #ffb6c1;
+        font-family: inherit;
+    }
+
+    textarea {
+        resize: none;
+    }
+
+    button {
+        background: #ff4d88;
+        color: white;
+        border: none;
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+
+    button:hover {
+        transform: scale(1.03);
+    }
+
+    .goal-list {
+        margin-top: 20px;
+    }
+
+    .goal-item {
+        background: #ffe6f0;
+        padding: 12px;
+        border-radius: 12px;
+        margin-bottom: 10px;
+        animation: slideIn 0.5s ease;
+        position: relative;
+    }
+
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateX(-10px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+
+    .time {
+        font-size: 13px;
+        color: #cc0066;
+        margin-top: 4px;
+    }
+
+    .motivation {
+        font-style: italic;
+        font-size: 14px;
+        margin-top: 5px;
+        color: #ff0066;
+    }
+
+    .goal-actions {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        display: flex;
+        gap: 5px;
+    }
+
+    .goal-actions button {
+        padding: 4px 8px;
+        font-size: 12px;
+        border-radius: 8px;
+    }
+
+    .completed {
+        background: #d4ffd4 !important;
+        text-decoration: line-through;
+    }
+
+    .progress-bar {
+        background: #ffe6f0;
+        border-radius: 10px;
+        overflow: hidden;
+        margin-top: 15px;
+    }
+
+    .progress-fill {
+        height: 10px;
+        background: #ff4d88;
+        width: 0%;
+        transition: width 0.5s ease;
+    }
+
+    .calendar {
+        margin-top: 15px;
+    }
+
+    .calendar input {
+        width: 100%;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>🌸 Daily Goal Tracker</h1>
+
+    <label>📅 Date</label>
+    <input type="text" id="goalDate" readonly>
+
+    <label>🎯 Goal</label>
+    <textarea id="goalText" rows="2" placeholder="Enter your goal..."></textarea>
+
+    <label>⏰ Time</label>
+    <input type="time" id="goalTime">
+
+    <button onclick="addGoal()">➕ Add Goal</button>
+
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="calendar">
+        <label>📅 View Goals by Date</label>
+        <input type="date" id="viewDate" onchange="displayGoals()">
+    </div>
+
+    <div class="goal-list" id="goalList"></div>
+</div>
+
+<script>
+    let goals = JSON.parse(localStorage.getItem('goals')) || [];
+
+    const dateInput = document.getElementById("goalDate");
+    const today = new Date();
+    const formattedDate = today.toISOString().split('T')[0];
+    dateInput.value = formattedDate;
+
+    document.getElementById('viewDate').value = formattedDate;
+
+    const quotes = [
+        "Believe in yourself and start today!",
+        "Small steps every day lead to big achievements.",
+        "Every accomplishment starts with the decision to try.",
+        "Your effort today creates your success tomorrow.",
+        "Stay focused and never give up."
+    ];
+
+    function saveGoals() {
+        localStorage.setItem('goals', JSON.stringify(goals));
+    }
+
+    function addGoal() {
+        const text = document.getElementById("goalText").value.trim();
+        const time = document.getElementById("goalTime").value;
+        const date = document.getElementById("goalDate").value;
+
+        if(text === "" || time === "") {
+            alert("Please enter goal and time!");
+            return;
+        }
+
+        const quote = quotes[Math.floor(Math.random() * quotes.length)];
+
+        goals.push({ text, date, time, quote, completed: false, notified: false });
+        saveGoals();
+        displayGoals();
+
+        document.getElementById("goalText").value = "";
+        document.getElementById("goalTime").value = "";
+    }
+
+    function markCompleted(index) {
+        goals[index].completed = !goals[index].completed;
+        saveGoals();
+        displayGoals();
+    }
+
+    function deleteGoal(index) {
+        goals.splice(index,1);
+        saveGoals();
+        displayGoals();
+    }
+
+    function editGoal(index) {
+        const newText = prompt("Edit your goal:", goals[index].text);
+        if(newText !== null && newText.trim() !== "") {
+            goals[index].text = newText.trim();
+            saveGoals();
+            displayGoals();
+        }
+    }
+
+    function displayGoals() {
+        const list = document.getElementById("goalList");
+        const viewDate = document.getElementById('viewDate').value;
+        list.innerHTML = "";
+
+        let completedCount = 0;
+        let totalCount = 0;
+
+        goals.forEach((goal,index)=>{
+            if(goal.date === viewDate) {
+                totalCount++;
+                if(goal.completed) completedCount++;
+
+                list.innerHTML += `
+                    <div class="goal-item ${goal.completed ? 'completed' : ''}">
+                        <strong>${goal.text}</strong>
+                        <div class="time">📅 ${goal.date} ⏰ ${goal.time}</div>
+                        <div class="motivation">💡 ${goal.quote}</div>
+                        <div class="goal-actions">
+                            <button onclick="markCompleted(${index})">${goal.completed ? 'Undo' : 'Done'}</button>
+                            <button onclick="editGoal(${index})">Edit</button>
+                            <button onclick="deleteGoal(${index})">Delete</button>
+                        </div>
+                    </div>
+                `;
+            }
+        });
+
+        // Update progress bar
+        const progress = totalCount > 0 ? (completedCount/totalCount)*100 : 0;
+        document.getElementById('progressFill').style.width = progress + '%';
+    }
+
+    // Check notifications every minute
+    setInterval(()=>{
+        const now = new Date();
+        const currentTime = now.getHours().toString().padStart(2,'0') + ":" + now.getMinutes().toString().padStart(2,'0');
+        const currentDate = now.toISOString().split('T')[0];
+
+        goals.forEach(goal=>{
+            if(goal.date === currentDate && goal.time === currentTime && !goal.notified) {
+                new Audio('https://www.soundjay.com/buttons/sounds/button-16.mp3').play();
+                alert("🔔 Reminder: "+goal.text+"\n💡 "+goal.quote);
+                goal.notified = true;
+                saveGoals();
+            }
+        });
+    },60000);
+
+    displayGoals();
+</script>
+
+</body>
+</html>
